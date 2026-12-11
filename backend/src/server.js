@@ -1,21 +1,20 @@
+require("dotenv").config();
 
 const express = require("express");
-const dotenv = require("dotenv");
 const connectDB = require("./config/db");
-
-dotenv.config();
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 
 app.use(express.json());
 
-const authRoutes = require("./routes/authRoutes");
+// Routes
+app.use("/api/auth", authRoutes);
 
+// Home route
 app.get("/", (req, res) => {
     res.send("Flower Shop API is running!");
 });
-
-app.use("/api/auth", authRoutes);
 
 const PORT = process.env.PORT || 5000;
 
