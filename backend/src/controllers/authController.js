@@ -1,10 +1,9 @@
-
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 
 const registerUser = async (req, res) => {
     try {
-        const { name, email, password } = req.body;
+        const { name, email, password, role } = req.body;
 
         if (!name || !email || !password) {
             return res.status(400).json({
@@ -27,7 +26,8 @@ const registerUser = async (req, res) => {
         const newUser = await User.create({
             name,
             email,
-            password: hashedPassword
+            password: hashedPassword,
+            role: role === "florist" ? "florist" : "customer"
         });
 
         res.status(201).json({
