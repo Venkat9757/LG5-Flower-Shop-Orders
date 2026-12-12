@@ -3,6 +3,7 @@ require("dotenv").config();
 const express = require("express");
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
+const bouquetRoutes = require("./routes/bouquetRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 
 const app = express();
@@ -11,6 +12,7 @@ app.use(express.json());
 
 // Routes
 app.use("/api/auth", authRoutes);
+app.use("/api/bouquets", bouquetRoutes);
 app.use("/api/orders", orderRoutes);
 
 // Home route
@@ -28,4 +30,8 @@ const startServer = async () => {
     });
 };
 
-startServer();
+if (require.main === module) {
+    startServer();
+}
+
+module.exports = app;
