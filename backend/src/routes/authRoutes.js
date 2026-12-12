@@ -5,12 +5,13 @@ const router = express.Router();
 const { registerUser } = require("../controllers/authController");
 const { loginUser } = require("../controllers/loginController");
 const authMiddleware = require("../middleware/authMiddleware");
+const { validateRegister, validateLogin } = require("../validators/requestValidators");
 
 // Register
-router.post("/register", registerUser);
+router.post("/register", validateRegister, registerUser);
 
 // Login
-router.post("/login", loginUser);
+router.post("/login", validateLogin, loginUser);
 
 // Protected profile route
 router.get("/me", authMiddleware, (req, res) => {
