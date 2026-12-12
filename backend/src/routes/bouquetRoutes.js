@@ -9,14 +9,19 @@ const {
     updateBouquet,
     deleteBouquet
 } = require("../controllers/bouquetController");
+const {
+    validateBouquetCreate,
+    validateBouquetUpdate,
+    validateIdParam
+} = require("../validators/requestValidators");
 
 // Checkpoint 4: CRUD works only when logged in
 router.use(authMiddleware);
 
-router.post("/", createBouquet);
+router.post("/", validateBouquetCreate, createBouquet);
 router.get("/", getAllBouquets);
-router.get("/:id", getBouquetById);
-router.put("/:id", updateBouquet);
-router.delete("/:id", deleteBouquet);
+router.get("/:id", validateIdParam, getBouquetById);
+router.put("/:id", validateIdParam, validateBouquetUpdate, updateBouquet);
+router.delete("/:id", validateIdParam, deleteBouquet);
 
 module.exports = router;
