@@ -1,144 +1,206 @@
-# LG5 – Flower Shop Orders
+# LG5 - Flower Shop Orders
 
-Backend Development Fundamentals (BDF) group project  
-**Learning Group:** LG5 (Group 5)  
-**Project Brief:** 47 – Flower Shop Orders
+This is our group project for Backend Development Fundamentals (BDF).
+We are Learning Group 5 and our brief is **Brief 47 - Flower Shop Orders**.
 
-## Project overview
+The project is a backend API for a small flower shop. Customers can register, log in, look at bouquets and place orders for delivery. The florist can see all orders and change their status (for example from pending to delivered). There is no frontend, we tested everything with Postman.
 
-This project develops the backend for a flower shop ordering system. It is intended to support customer accounts, authentication, bouquet and order management, and order-status updates.
+## Team
 
-## Technology stack
-
-- Node.js
-- Express.js
-- MongoDB
-- Mongoose
-- bcryptjs for password hashing
-- dotenv for environment configuration
-- jsonwebtoken (JWT) for login tokens
-- Postman / Newman for API tests
-
-## Team and responsibilities
-
-| Member | Assigned role | Main responsibility |
+| Member | Role | What they built |
 |---|---|---|
-| Venkatesh | Role 1 | Server setup, MongoDB connection, environment configuration, User model, registration API and password hashing |
-| S Dheeraj Kumar | Role 2 | Login API and JWT token generation |
-| Tedla Jeevan Kumar | Role 3 | Authentication middleware and florist-only permission for updating order status |
-| Puvvula Hitesh Sai | Role 4 | Bouquet and order CRUD operations, including the same-day noon closing rule |
-| Sai Charan Kattempudi | Role 5 | Validation, error handling, Postman testing, README/documentation and delivery-date validation (no past dates) |
+| Venkatesh Kattempudi | Role 1 | Server setup, MongoDB connection, `.env`, User model, register and password hashing |
+| S Dheeraj Kumar | Role 2 | Login and JWT token |
+| Tedla Jeevan Kumar | Role 3 | Auth middleware and the Access rule (only florist updates status) |
+| Puvvula Hitesh Sai | Role 4 | Bouquet and order CRUD, and the Limit rule (same-day orders close at noon) |
+| Sai Charan Kattempudi | Role 5 | Validation, error handling, Postman tests, this README, and the Data rule (delivery date cannot be in the past) |
 
-## Business rules (Brief 47)
+Each role depends on the one before it. For example orders need a logged in user, and login needs a registered user.
 
-| Rule | What it means | Where it is enforced | Owner |
-|---|---|---|---|
-| Access rule | Only the florist updates order status | `middleware/roleMiddleware.js` (`floristOnly`) on `PATCH /api/orders/:id/status`; `PUT /api/orders/:id` refuses a `status` field with 403 | Role 3 |
-| Limit rule | Same-day orders close at 12:00 noon (server local time) | `isSameDayAfterNoon` in `controllers/orderController.js`, on order create and when an update changes `deliveryDate` | Role 4 |
-| Data rule | Delivery date cannot be in the past | `checkDeliveryDate` in `validators/requestValidators.js`, used by `validateOrderCreate` and `validateOrderUpdate` | Role 5 |
+## Who did what
 
-Today's date passes the Data rule. The Limit rule then decides: before noon it is accepted, from 12:00 it is rejected.
+**Venkatesh Kattempudi (Role 1) - PR #1**
+Set up the repository, the folder structure, `.gitignore`, `.env.example`, the PR template and `CONTRIBUTING.md`. Wrote `server.js` and `config/db.js` to start Express and connect to MongoDB. Made the `User` model (name, email, password, role) and the register endpoint, which hashes the password with bcrypt and rejects an email that is already used. This is Checkpoint 1.
 
-## Project structure
+**S Dheeraj Kumar (Role 2) - PR #2**
+Wrote `loginController.js`. Login finds the user by email, compares the password with the bcrypt hash and, if it matches, signs a JWT with the user id and role that lasts 1 day. He also added the first version of `authMiddleware.js` and the `GET /api/auth/me` route so the token could be checked. This is Checkpoint 2.
+
+**Tedla Jeevan Kumar (Role 3) - PR #3**
+Built the Access rule. Wrote `roleMiddleware.js` with `floristOnly`, which gives 403 to anyone who is not a florist, and added the protected `PATCH /api/orders/:id/status` route that uses the auth middleware plus `floristOnly`. This is Checkpoint 3 (401 without a token, works with one, and only the florist can change status).
+
+**Puvvula Hitesh Sai (Role 4) - PR #4**
+Made the `Bouquet` and `Order` models and full CRUD for both, all behind the auth middleware. Orders work out the total price, customers only see their own orders and the florist sees all. Saved the status change for the florist route, blocked `status` in the normal order update, and wrote the Limit rule so same-day orders close at 12 noon. This is Checkpoint 4.
+
+**Sai Charan Kattempudi (Role 5) - this PR**
+Wrote `validators/requestValidators.js`, which checks the body of every request before it reaches the controllers, and the Data rule so a delivery date in the past is rejected on create and update. Wrote `middleware/errorHandler.js` for 404s and clean JSON errors. Made the Postman collection that tests everyone's endpoints (auth, CRUD, Access rule, Limit rule, Data rule, errors), added `npm run test:api`, and wrote this README. This is Checkpoint 5.
+
+## Tech used
+
+- Node.js and Express
+- MongoDB (we used MongoDB Atlas) with Mongoose
+- bcryptjs to hash passwords
+- jsonwebtoken (JWT) for login tokens
+- dotenv for the config values
+- Postman and Newman for testing
+
+## Rules from our brief
+
+Our brief has three rules and we put each one in a different place in the code.
+
+**Access rule - only the florist updates status.**
+`PATCH /api/orders/:id/status` goes through `floristOnly` in `middleware/roleMiddleware.js`. If the token belongs to a customer, the API answers 403. A customer also cannot sneak a `status` field into `PUT /api/orders/:id`, that also gives 403.
+
+**Limit rule - same-day orders close at noon.**
+In `controllers/orderController.js` there is a check called `isSameDayAfterNoon`. If the delivery date is today and the server time is 12:00 or later, the order is rejected with 400. It runs when creating an order and when changing the delivery date of an order.
+
+**Data rule - delivery date cannot be in the past.**
+This is in `validators/requestValidators.js` in the function `checkDeliveryDate`. It compares the delivery date with the start of today. Anything before today gets 400 with the message "Delivery date cannot be in the past". Today itself is allowed here, and then the noon rule decides if it is still ok.
+
+## Folder structure
 
 ```text
-LG5-Flower-Shop-Orders/
-├── .github/pull_request_template.md
-├── backend/
-│   ├── postman/
-│   │   └── LG5-Flower-Shop-Orders.postman_collection.json   # Role 5 tests
-│   ├── src/
-│   │   ├── config/db.js                  # MongoDB connection (Role 1)
-│   │   ├── controllers/
-│   │   │   ├── authController.js         # register + hashing (Role 1)
-│   │   │   ├── loginController.js        # login + JWT (Role 2)
-│   │   │   ├── bouquetController.js      # bouquet CRUD (Role 4)
-│   │   │   └── orderController.js        # order CRUD, status, Limit rule (Role 4)
-│   │   ├── middleware/
-│   │   │   ├── authMiddleware.js         # checks the JWT (Roles 2-3)
-│   │   │   ├── roleMiddleware.js         # florist-only Access rule (Role 3)
-│   │   │   └── errorHandler.js           # 404 + central error handler (Role 5)
-│   │   ├── models/                       # User (Role 1), Bouquet and Order (Role 4)
-│   │   ├── routes/                       # authRoutes, bouquetRoutes, orderRoutes
-│   │   ├── validators/
-│   │   │   └── requestValidators.js      # request validation + Data rule (Role 5)
-│   │   └── server.js                     # Express app (Role 1)
-│   ├── .env.example
-│   └── package.json
-├── CONTRIBUTING.md
-└── README.md
+backend/
+  postman/
+    LG5-Flower-Shop-Orders.postman_collection.json   Postman tests
+  src/
+    config/db.js                  connects to MongoDB
+    controllers/
+      authController.js           register
+      loginController.js          login and token
+      bouquetController.js        bouquet CRUD
+      orderController.js          order CRUD, status, noon rule
+    middleware/
+      authMiddleware.js           checks the token
+      roleMiddleware.js           florist only check
+      errorHandler.js             404 and error responses
+    models/                       User, Bouquet, Order
+    routes/                       authRoutes, bouquetRoutes, orderRoutes
+    validators/
+      requestValidators.js        request checks and the Data rule
+    server.js                     starts the app
+  .env.example
+  package.json
 ```
 
-## Running the project
+## How a request goes through the app
 
-### Requirements
+For a protected route the order is:
 
-- Node.js 18 or newer and npm
-- MongoDB: a local server or a MongoDB Atlas cluster
-- Postman (optional, to run the tests in the app)
+1. `authMiddleware` checks the `Authorization: Bearer <token>` header. No token or a bad token means 401.
+2. The validator for that route checks the body. If something is wrong it stops here with 400.
+3. The controller does the real work with MongoDB.
+4. If anything throws an error, `errorHandler` sends back a JSON error instead of crashing.
 
-### Setup
+For example creating an order runs `authMiddleware`, then `validateOrderCreate`, then `createOrder`.
+
+## Setting it up
+
+You need Node.js (version 18 or newer), npm, and a MongoDB database. A local MongoDB works too, it does not have to be Atlas.
 
 ```bash
 git clone https://github.com/Venkat9757/LG5-Flower-Shop-Orders.git
 cd LG5-Flower-Shop-Orders/backend
 npm install
-cp .env.example .env        # Windows: copy .env.example .env
 ```
 
-Fill in `backend/.env` with your own values:
+Then copy `.env.example` to `.env` (on Windows: `copy .env.example .env`) and fill it in:
 
-| Variable | Example | Meaning |
+```
+PORT=5000
+MONGODB_URI=<your MongoDB connection string>
+JWT_SECRET=<any long random text>
+BCRYPT_SALT_ROUNDS=10
+```
+
+The key has to be `MONGODB_URI` because that is what `config/db.js` reads. Please don't commit your `.env`, it is already in `.gitignore`.
+
+Start the server:
+
+```bash
+npm start
+```
+
+or `npm run dev` if you want it to restart when you save a file. If it worked you will see:
+
+```
+MongoDB connected successfully
+Server running on port 5000
+```
+
+**Problem we hit:** on some Wi-Fi networks Atlas fails with `querySrv ECONNREFUSED`. That is a DNS problem, not the code. Changing the DNS to 8.8.8.8 or using a mobile hotspot fixed it for us. Also check that your IP is added in Atlas under Network Access.
+
+## API endpoints
+
+Base URL is `http://localhost:5000`. Send bodies as JSON. Routes marked "token" need the header `Authorization: Bearer <token>`, which you get from login.
+
+### Auth
+
+| Method | URL | Token | What it does |
+|---|---|---|---|
+| POST | `/api/auth/register` | no | Create a user. `role` can be `customer` (default) or `florist` |
+| POST | `/api/auth/login` | no | Returns a token that lasts 1 day |
+| GET | `/api/auth/me` | yes | Shows who the token belongs to |
+
+Register example:
+
+```json
+{ "name": "Ravi", "email": "ravi@example.com", "password": "secret123", "role": "customer" }
+```
+
+Login example:
+
+```json
+{ "email": "ravi@example.com", "password": "secret123" }
+```
+
+The password is saved as a bcrypt hash and is never sent back in any response.
+
+### Bouquets (all need a token)
+
+| Method | URL | What it does |
 |---|---|---|
-| `PORT` | `5000` | Port the API listens on |
-| `MONGODB_URI` | `mongodb://127.0.0.1:27017/lg5_flower_shop` | MongoDB connection string. For Atlas, paste your own `mongodb+srv://...` string here |
-| `JWT_SECRET` | a long random string | Secret used to sign login tokens |
-| `BCRYPT_SALT_ROUNDS` | `10` | bcrypt cost for password hashing |
+| POST | `/api/bouquets` | Add a bouquet. `name` and `price` are required |
+| GET | `/api/bouquets` | List bouquets. You can add `?available=true` |
+| GET | `/api/bouquets/:id` | Get one bouquet |
+| PUT | `/api/bouquets/:id` | Update a bouquet |
+| DELETE | `/api/bouquets/:id` | Delete a bouquet |
 
-The variable must be called `MONGODB_URI` (not `MONGO_URI`), because that is the name `config/db.js` reads. Never commit `.env`.
-
-### Start the server
-
-```bash
-npm start        # node src/server.js
-npm run dev      # restarts on file changes (nodemon)
+```json
+{ "name": "Red Roses", "description": "12 red roses", "price": 799, "flowers": ["rose"], "available": true }
 ```
 
-You should see `MongoDB connected successfully` and `Server running on port 5000`. Opening http://localhost:5000/ shows `Flower Shop API is running!`.
+### Orders (all need a token)
 
-### Run the Postman tests (Checkpoint 5)
+A customer only sees their own orders. The florist sees all of them.
 
-With the server running, in a second terminal:
+| Method | URL | What it does |
+|---|---|---|
+| POST | `/api/orders` | Place an order |
+| GET | `/api/orders` | List orders |
+| GET | `/api/orders/:id` | Get one order |
+| PUT | `/api/orders/:id` | Change the order (not the status) |
+| DELETE | `/api/orders/:id` | Delete the order |
+| PATCH | `/api/orders/:id/status` | Change status, **florist only** |
 
-```bash
-cd backend
-npm run test:api
+Order example:
+
+```json
+{ "bouquetId": "<id of a bouquet>", "quantity": 2, "deliveryDate": "2026-12-20", "deliveryAddress": "12 MG Road, Hyderabad", "note": "Happy birthday" }
 ```
 
-Or in the Postman app: **Import** → `backend/postman/LG5-Flower-Shop-Orders.postman_collection.json` → open the collection → **Run**. Run the folders in order, because later requests use the tokens and IDs saved by earlier ones.
+`bouquetId`, `deliveryDate` and `deliveryAddress` are required. The date should be in `YYYY-MM-DD` format. The server works out `totalPrice` itself (price x quantity) and every new order starts as `pending`.
 
-The collection creates fresh users with unique emails each run, so it can be run many times. It deletes the bouquet and orders it made at the end. If your server is not on port 5000, change the `baseUrl` collection variable.
+Status example (florist token):
 
-| Folder | What it proves |
-|---|---|
-| 1. Auth | Register (201, password never returned), duplicate email (409), validation (400), login returns a token, wrong password (401), `/me` 401 without or with a bad token and 200 with one |
-| 2. Bouquets CRUD | 401 without a token; create, list, get, update; invalid ID (400); unknown ID (404) |
-| 3. Orders CRUD | 401 without a token; create, list, get, update; missing fields (400) |
-| 4. Access rule | Customer gets 403 on status change; florist gets 200; bad status gets 400 |
-| 5. Limit rule | Same-day order: 400 after noon, 201 before noon. The test checks the time, so it passes at any hour as long as Postman and the server use the same time zone |
-| 6. Data rule | Past date on create and on update gives 400 `Delivery date cannot be in the past`; an impossible date such as `2026-02-30` gives 400 |
-| 7. Error handling | Broken JSON gives 400 JSON, unknown route gives 404 JSON |
-| 8. Cleanup | Deletes the test order(s) and bouquet |
+```json
+{ "status": "preparing" }
+```
 
-## API documentation
+Allowed statuses are `pending`, `preparing`, `out_for_delivery`, `delivered` and `cancelled`.
 
-Base URL: `http://localhost:5000`. All bodies are JSON (`Content-Type: application/json`).
+## Errors
 
-Protected routes need the header `Authorization: Bearer <token>`, where `<token>` comes from `POST /api/auth/login`. Without it they answer `401 { "message": "Access denied. No token provided." }`.
-
-### Error format
-
-Validation errors (Role 5) answer 400 and list every problem at once:
+When the body fails validation we send back 400 with every problem in a list, so the user can fix all of them at once:
 
 ```json
 {
@@ -149,114 +211,63 @@ Validation errors (Role 5) answer 400 and list every problem at once:
 }
 ```
 
-Other errors answer `{ "message": "..." }`.
+Other errors just have a `message`.
 
-| Status | When |
+| Code | When |
 |---|---|
-| 400 | Validation failed, invalid ID, broken JSON, Limit rule, Data rule |
-| 401 | No token, bad token, expired token, wrong login |
-| 403 | Not allowed (Access rule, or someone else's order) |
-| 404 | Record or route not found |
+| 400 | Bad body, bad id, broken JSON, noon rule, past date |
+| 401 | No token, wrong token, or wrong login details |
+| 403 | Customer trying to change status, or opening someone else's order |
+| 404 | Record not found or the URL does not exist |
 | 409 | Email already registered |
-| 500 | Unexpected server error (details are hidden unless `NODE_ENV=development`) |
+| 500 | Something unexpected on the server |
 
-### Auth
+## Testing
 
-#### `POST /api/auth/register`
+All our tests are in one Postman collection: `backend/postman/LG5-Flower-Shop-Orders.postman_collection.json`. It has 44 requests and 85 checks.
 
-| Field | Rules |
+### Running it in Postman
+
+1. Start the server first (`npm start`).
+2. In Postman click **Import** and choose the collection file.
+3. Open the collection, go to the **Variables** tab and check `baseUrl` is `http://localhost:5000`.
+4. Click the three dots next to the collection and choose **Run collection**, then **Run**.
+
+Run it in the given order. The login requests save the tokens, and the create requests save the bouquet and order ids, so the later requests use them. You don't need to set up an environment.
+
+### Running it from the terminal
+
+With the server running, open another terminal:
+
+```bash
+cd backend
+npm run test:api
+```
+
+This uses Newman, which is the command line version of Postman.
+
+### What the tests check
+
+| Folder | What we test |
 |---|---|
-| `name` | required, text |
-| `email` | required, valid email, unique |
-| `password` | required, at least 6 characters (stored as a bcrypt hash) |
-| `role` | optional, `customer` (default) or `florist` |
+| 1. Auth | Register works, password is not returned, duplicate email gives 409, bad input gives 400, login gives a token, wrong password gives 401, `/me` needs a valid token |
+| 2. Bouquets CRUD | 401 without token, then create, list, get, update. Bad id gives 400 and an id that doesn't exist gives 404 |
+| 3. Orders CRUD | 401 without token, missing fields give 400, then create, list, get, update |
+| 4. Access rule | Customer changing status gets 403, florist gets 200, a wrong status value gets 400 |
+| 5. Limit rule | Order for today: 400 after 12 noon, 201 before noon |
+| 6. Data rule | Yesterday's date and an old date give 400 on create, a past date on update gives 400, a date like `2026-02-30` gives 400, and the order is not changed |
+| 7. Error handling | Broken JSON gives a 400 JSON error and an unknown URL gives 404 |
+| 8. Cleanup | Deletes the orders and bouquet the run created |
 
-```json
-{ "name": "Asha", "email": "asha@example.com", "password": "secret123", "role": "customer" }
-```
+Some notes:
 
-`201` → `{ "message": "Registration successful", "user": { "id", "name", "email", "role" } }`. `409` if the email is taken.
+- The noon test looks at the clock, so it passes at any time of day. Postman and the server should be on the same machine (or at least the same time zone) for it to be right.
+- Every run makes two new test users with emails like `customer_<number>@example.com`, so you can run it again without getting "email already registered". These users stay in the database.
+- When we ran it last, all 85 checks passed.
 
-#### `POST /api/auth/login`
+## Git workflow we followed
 
-```json
-{ "email": "asha@example.com", "password": "secret123" }
-```
-
-`200` → `{ "message": "Login successful", "token": "<JWT>", "user": { ... } }`. The token lasts 1 day and holds the user `id` and `role`. `401` on a wrong email or password.
-
-#### `GET /api/auth/me` (token)
-
-`200` → `{ "message": "Authentication successful", "user": { "id", "role", "iat", "exp" } }`.
-
-### Bouquets (all need a token)
-
-| Method | Path | Body | Success |
-|---|---|---|---|
-| POST | `/api/bouquets` | `name` (required), `price` (required, ≥ 0), `description`, `flowers` (list of names), `available` (true/false) | 201 `{ message, bouquet }` |
-| GET | `/api/bouquets` | optional query `?available=true` or `false` | 200 `{ count, bouquets }` |
-| GET | `/api/bouquets/:id` | | 200 `{ bouquet }` |
-| PUT | `/api/bouquets/:id` | any of the create fields, at least one | 200 `{ message, bouquet }` |
-| DELETE | `/api/bouquets/:id` | | 200 `{ message, bouquet }` |
-
-```json
-{ "name": "Red Roses", "description": "A dozen red roses", "price": 799, "flowers": ["rose"], "available": true }
-```
-
-### Orders (all need a token)
-
-A customer sees and changes only their own orders. The florist sees all orders.
-
-| Method | Path | Body | Success |
-|---|---|---|---|
-| POST | `/api/orders` | `bouquetId` (required), `deliveryDate` (required, `YYYY-MM-DD`), `deliveryAddress` (required), `quantity` (whole number ≥ 1, default 1), `note` | 201 `{ message, order }` |
-| GET | `/api/orders` | | 200 `{ count, orders }` |
-| GET | `/api/orders/:id` | | 200 `{ order }` |
-| PUT | `/api/orders/:id` | any of the create fields, at least one. `status` is not allowed here (403) | 200 `{ message, order }` |
-| DELETE | `/api/orders/:id` | | 200 `{ message, order }` |
-| PATCH | `/api/orders/:id/status` | `status`: `pending`, `preparing`, `out_for_delivery`, `delivered` or `cancelled`. **Florist only** | 200 `{ message, order, updatedBy }` |
-
-```json
-{ "bouquetId": "<bouquet _id>", "quantity": 2, "deliveryDate": "2026-12-20", "deliveryAddress": "12 Park Street", "note": "Happy birthday" }
-```
-
-`totalPrice` is worked out by the server as bouquet price × quantity. New orders start as `pending`.
-
-Rule errors on orders:
-
-| Case | Response |
-|---|---|
-| `deliveryDate` before today (create or update) | 400 `Validation failed`, `deliveryDate: Delivery date cannot be in the past` |
-| `deliveryDate` is today and it is 12:00 or later | 400 `Same-day orders close at 12:00 PM (noon). Please select a future delivery date.` |
-| Customer calls `PATCH /:id/status` | 403 `Access denied. Only the florist can update order status.` |
-| Bouquet is unavailable | 400 `Selected bouquet is currently unavailable` |
-
-## Team workflow
-
-- Keep `main` as the shared stable branch.
-- Each member should work on a separate feature branch.
-- Do not commit directly to `main`.
-- Push your branch and open a Pull Request into `main`.
-- Ask another group member to review the changes before merging.
-- Pull the latest `main` before starting new work.
-
-Suggested branch names:
-
-| Member | Branch |
-|---|---|
-| Venkatesh | `feature/role-1-registration` |
-| S Dheeraj Kumar | `feature/role-2-login` |
-| Tedla Jeevan Kumar | `feature/role-3-auth-middleware` |
-| Puvvula Hitesh Sai | `feature/role-4-bouquet-orders` |
-| Sai Charan Kattempudi | `feature/role-5-validation-testing` |
-
-## Important security rules
-
-- Never commit the real `.env` file, database passwords, JWT secrets or API keys.
-- Commit only `.env.example` with placeholder values.
-- Never store plain-text passwords. Store password hashes.
-- Do not put real customer information in test data.
-
-## Academic project
-
-This repository is maintained by LG5 for the BDF group project, Brief 47 – Flower Shop Orders.
+- `main` is the stable branch, nobody pushes to it directly.
+- Each of us worked on our own branch, for example `feature/role-5-validation-testing`.
+- We opened a pull request into `main` and someone else in the group checked it before merging.
+- `.env` and real passwords are never committed. Only `.env.example` with placeholder values.
