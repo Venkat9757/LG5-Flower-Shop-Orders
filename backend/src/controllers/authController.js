@@ -1,9 +1,20 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 
-const registerUser = async (req, res) => {
+const registerUser = async (req, res, next) => {
     try {
         const { name, email, password, role } = req.body;
+
+        // Florist accounts are privileged: never allow public self-registration.
+        if (role === "florist") {
+            const configuredKey = process.env.FLORIST_REGISTRATION_KEY;
+            const suppliedKey = req.get("x-florist-registration-key");
+            if (!configuredKey || !suppliedKey || suppliedKey !== configuredKey) {
+                return res.status(403).json({
+                    message: "Florist registration is restricted."
+                });
+            }
+        }
 
         if (!name || !email || !password) {
             return res.status(400).json({
@@ -47,10 +58,7 @@ const registerUser = async (req, res) => {
             });
         }
 
-        res.status(500).json({
-            message: "Registration failed",
-            error: error.message
-        });
+        return next(error);
     }
 };
 

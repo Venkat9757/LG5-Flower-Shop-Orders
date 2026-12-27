@@ -88,6 +88,10 @@
     {
       "key": "dayAfterTomorrow",
       "value": ""
+    },
+    {
+      "key": "floristRegistrationKey",
+      "value": ""
     }
   ],
   "item": [
@@ -141,6 +145,49 @@
           }
         },
         {
+          "name": "Public florist registration is blocked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Blocked Florist\",\n  \"email\": \"blocked_{{runId}}@example.com\",\n  \"password\": \"{{password}}\",\n  \"role\": \"florist\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Register florist",
           "event": [
             {
@@ -160,6 +207,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "x-florist-registration-key",
+                "value": "{{floristRegistrationKey}}"
               }
             ],
             "url": {

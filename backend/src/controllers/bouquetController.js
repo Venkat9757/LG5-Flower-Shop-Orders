@@ -6,7 +6,7 @@ const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 /**
  * Create a new bouquet record.
  */
-const createBouquet = async (req, res) => {
+const createBouquet = async (req, res, next) => {
     try {
         const { name, description, price, flowers, available } = req.body;
 
@@ -37,17 +37,14 @@ const createBouquet = async (req, res) => {
             bouquet
         });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to create bouquet",
-            error: error.message
-        });
+        return next(error);
     }
 };
 
 /**
  * Get all bouquets (optionally filtered by ?available=true/false).
  */
-const getAllBouquets = async (req, res) => {
+const getAllBouquets = async (req, res, next) => {
     try {
         const filter = {};
         if (req.query.available === "true") {
@@ -63,17 +60,14 @@ const getAllBouquets = async (req, res) => {
             bouquets
         });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to fetch bouquets",
-            error: error.message
-        });
+        return next(error);
     }
 };
 
 /**
  * Get a single bouquet by ID.
  */
-const getBouquetById = async (req, res) => {
+const getBouquetById = async (req, res, next) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({ message: "Invalid bouquet ID" });
@@ -86,17 +80,14 @@ const getBouquetById = async (req, res) => {
 
         return res.status(200).json({ bouquet });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to fetch bouquet",
-            error: error.message
-        });
+        return next(error);
     }
 };
 
 /**
  * Update an existing bouquet by ID.
  */
-const updateBouquet = async (req, res) => {
+const updateBouquet = async (req, res, next) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({ message: "Invalid bouquet ID" });
@@ -152,17 +143,14 @@ const updateBouquet = async (req, res) => {
             bouquet
         });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to update bouquet",
-            error: error.message
-        });
+        return next(error);
     }
 };
 
 /**
  * Delete a bouquet by ID.
  */
-const deleteBouquet = async (req, res) => {
+const deleteBouquet = async (req, res, next) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({ message: "Invalid bouquet ID" });
@@ -178,10 +166,7 @@ const deleteBouquet = async (req, res) => {
             bouquet
         });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to delete bouquet",
-            error: error.message
-        });
+        return next(error);
     }
 };
 

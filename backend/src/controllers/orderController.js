@@ -68,7 +68,7 @@ const populateOrder = (query) =>
 /**
  * Create a new flower shop order, enforcing the same-day noon limit rule.
  */
-const createOrder = async (req, res) => {
+const createOrder = async (req, res, next) => {
     try {
         const bouquetId = req.body.bouquetId || req.body.bouquet;
         const { quantity = 1, deliveryDate, deliveryAddress, note } = req.body;
@@ -134,17 +134,14 @@ const createOrder = async (req, res) => {
             order
         });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to create order",
-            error: error.message
-        });
+        return next(error);
     }
 };
 
 /**
  * Get orders (florists see all orders; customers see their own orders).
  */
-const getAllOrders = async (req, res) => {
+const getAllOrders = async (req, res, next) => {
     try {
         const filter = req.user.role === "florist" ? {} : { customer: req.user.id };
         const orders = await populateOrder(Order.find(filter).sort({ createdAt: -1 }));
@@ -154,17 +151,14 @@ const getAllOrders = async (req, res) => {
             orders
         });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to fetch orders",
-            error: error.message
-        });
+        return next(error);
     }
 };
 
 /**
  * Get a single order by ID.
  */
-const getOrderById = async (req, res) => {
+const getOrderById = async (req, res, next) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({ message: "Invalid order ID" });
@@ -183,17 +177,14 @@ const getOrderById = async (req, res) => {
 
         return res.status(200).json({ order });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to fetch order",
-            error: error.message
-        });
+        return next(error);
     }
 };
 
 /**
  * Update an order's details (status changes must go through the florist-only status endpoint).
  */
-const updateOrder = async (req, res) => {
+const updateOrder = async (req, res, next) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({ message: "Invalid order ID" });
@@ -283,17 +274,14 @@ const updateOrder = async (req, res) => {
             order: populated
         });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to update order",
-            error: error.message
-        });
+        return next(error);
     }
 };
 
 /**
  * Delete an order by ID.
  */
-const deleteOrder = async (req, res) => {
+const deleteOrder = async (req, res, next) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({ message: "Invalid order ID" });
@@ -317,17 +305,14 @@ const deleteOrder = async (req, res) => {
             order
         });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to delete order",
-            error: error.message
-        });
+        return next(error);
     }
 };
 
 /**
  * Florist-only status update endpoint (Role 3 Access rule + Role 4 persistence).
  */
-const updateOrderStatus = async (req, res) => {
+const updateOrderStatus = async (req, res, next) => {
     try {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({ message: "Invalid order ID" });
@@ -361,10 +346,7 @@ const updateOrderStatus = async (req, res) => {
             }
         });
     } catch (error) {
-        return res.status(500).json({
-            message: "Failed to update order status",
-            error: error.message
-        });
+        return next(error);
     }
 };
 

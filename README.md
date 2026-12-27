@@ -110,6 +110,7 @@ PORT=5000
 MONGODB_URI=<your MongoDB connection string>
 JWT_SECRET=<any long random text>
 BCRYPT_SALT_ROUNDS=10
+FLORIST_REGISTRATION_KEY=<a separate long random secret>
 ```
 
 The key has to be `MONGODB_URI` because that is what `config/db.js` reads. Please don't commit your `.env`, it is already in `.gitignore`.
@@ -137,14 +138,14 @@ Base URL is `http://localhost:5000`. Send bodies as JSON. Routes marked "token" 
 
 | Method | URL | Token | What it does |
 |---|---|---|---|
-| POST | `/api/auth/register` | no | Create a user. `role` can be `customer` (default) or `florist` |
+| POST | `/api/auth/register` | no (florist requires setup key) | Create a customer account, or provision a florist with the private registration key |
 | POST | `/api/auth/login` | no | Returns a token that lasts 1 day |
 | GET | `/api/auth/me` | yes | Shows who the token belongs to |
 
 Register example:
 
 ```json
-{ "name": "Ravi", "email": "ravi@example.com", "password": "secret123", "role": "customer" }
+{ "name": "Ravi", "email": "ravi@example.com", "password": "secret123" }
 ```
 
 Login example:
@@ -153,7 +154,7 @@ Login example:
 { "email": "ravi@example.com", "password": "secret123" }
 ```
 
-The password is saved as a bcrypt hash and is never sent back in any response.
+The password is saved as a bcrypt hash and is never sent back in any response. Public registration always creates a customer. To provision a florist, send `role: "florist"` and the `x-florist-registration-key` header matching `FLORIST_REGISTRATION_KEY` in the server environment. Keep this key private and do not commit it.
 
 ### Bouquets (all need a token)
 
@@ -224,14 +225,15 @@ Other errors just have a `message`.
 
 ## Testing
 
-All our tests are in one Postman collection: `backend/postman/LG5-Flower-Shop-Orders.postman_collection.json`. It has 44 requests and 85 checks.
+All our tests are in one Postman collection: `backend/postman/LG5-Flower-Shop-Orders.postman_collection.json`. It has 46 requests and 89 checks (including a check that public florist registration is blocked).
 
 ### Running it in Postman
 
 1. Start the server first (`npm start`).
 2. In Postman click **Import** and choose the collection file.
 3. Open the collection, go to the **Variables** tab and check `baseUrl` is `http://localhost:5000`.
-4. Click the three dots next to the collection and choose **Run collection**, then **Run**.
+4. In the collection Variables tab, set `floristRegistrationKey` to the same secret configured as `FLORIST_REGISTRATION_KEY` in the backend `.env` file.
+5. Click the three dots next to the collection and choose **Run collection**, then **Run**.
 
 Run it in the given order. The login requests save the tokens, and the create requests save the bouquet and order ids, so the later requests use them. You don't need to set up an environment.
 
@@ -263,7 +265,7 @@ Some notes:
 
 - The noon test looks at the clock, so it passes at any time of day. Postman and the server should be on the same machine (or at least the same time zone) for it to be right.
 - Every run makes two new test users with emails like `customer_<number>@example.com`, so you can run it again without getting "email already registered". These users stay in the database.
-- When we ran it last, all 85 checks passed.
+- The collection includes automated assertions, but the current run must be executed against your configured MongoDB database before claiming a passing result.
 
 ## Git workflow we followed
 
